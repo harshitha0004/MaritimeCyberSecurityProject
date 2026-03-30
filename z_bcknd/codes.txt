@@ -1,0 +1,395 @@
+=>app.py
+from flask import Flask, request, jsonify
+import pandas as pd
+from modules.attacks import apply_jump_realistic, apply_drift, apply_dos, apply_replay
+from modules.features import extract_features
+from modules.ml_model import get_anomaly_scores
+from modules.risk import calculate_risk
+import numpy as np
+from flask_cors import CORS
+app = Flask(__name__)
+CORS(app)
+
+# 🔥 Load dataset once
+df = pd.read_csv("data/final_dataset.csv")
+df["base_date_time"] = pd.to_datetime(df["base_date_time"])
+df["date"] = df["base_date_time"].dt.date
+
+@app.route("/ships", methods=["GET"])
+def get_ships():
+
+    result = {}
+
+    for mmsi in df["mmsi"].unique():
+
+        ship = df[df["mmsi"] == mmsi]
+
+        vessel_name = ship["vessel_name"].iloc[0]
+        dates = ship["date"].astype(str).unique().tolist()
+
+        result[str(int(mmsi))] = {
+            "vessel_name": vessel_name,
+            "dates": dates
+        }
+
+    return jsonify(result)
+
+
+@app.route("/")
+def home():
+    return "Backend Running 🚀"
+
+@app.route("/simulate", methods=["POST"])
+def simulate():
+
+    data = request.json
+    attack = data.get("attack")
+    ship_id = int(data.get("ship_id"))
+    attack_index = data.get("attack_index", 100)
+    selected_day = data.get("date")
+
+    # 🔹 Filter ship
+    ship = df[df["mmsi"] == ship_id]
+
+    if ship.empty:
+        return jsonify({"error": "Ship not found"})
+
+    # 🔹 Convert date properly
+    selected_day = pd.to_datetime(selected_day).date()
+
+    # 🔹 Select voyage
+    voyage = ship[ship["date"] == selected_day].copy()
+    voyage = voyage.sort_values("base_date_time").reset_index(drop=True)
+
+    if voyage.empty:
+        return jsonify({"error": "No data for selected date"})
+
+    # 🔹 Apply attack
+    if attack == "jump":
+        attacked = apply_jump_realistic(voyage, attack_index)
+
+    elif attack == "drift":
+        attacked = apply_drift(voyage, attack_index)
+
+    elif attack == "dos":
+        attacked = apply_dos(voyage, attack_index)
+
+    elif attack == "replay":
+        attacked = apply_replay(voyage, attack_index)
+
+    else:
+        attacked = voyage.copy()
+
+    # 🔹 Extract routes
+    original_route = voyage[["latitude", "longitude", "sog", "cog"]].values.tolist()
+    attacked_route = attacked[["latitude", "longitude", "sog", "cog"]].values.tolist()
+
+    # 🔥 ML DETECTION
+    features = extract_features(attacked)
+    scores = get_anomaly_scores(features)
+
+    attacked["ml_score"] = scores
+
+    threshold = np.percentile(scores, 3)
+    anomaly_points = attacked[attacked["ml_score"] < threshold]
+
+    anomalies = anomaly_points[["latitude", "longitude"]].values.tolist()
+
+    # 🔥 RISK
+    anomaly_count = len(anomalies)
+    total_points = len(attacked)
+
+    risk_score, risk_level = calculate_risk(anomaly_count, total_points)
+
+    # 🔥 LOGS
+    logs = [
+        f"Attack '{attack}' injected at index {attack_index}",
+        f"{anomaly_count} anomalies detected",
+        f"Risk Level: {risk_level}"
+    ]
+
+    return jsonify({
+        "ship_id": ship_id,
+        "attack": attack,
+        "original_route": original_route[:200],
+        "attacked_route": attacked_route[:200],
+        "anomalies": anomalies,
+        "attack_index": attack_index,
+        "risk_score": risk_score,
+        "risk_level": risk_level,
+        "logs": logs
+    })
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+
+=>Admin.jsx
+import React, { useEffect, useState } from "react";
+import { getShips } from "../services/api";   // ❌ removed simulateAttack
+import "../assets/theme.css";
+import { useNavigate } from "react-router-dom";
+
+function Admin() {
+  const [ships, setShips] = useState({});
+  const [selectedMMSI, setSelectedMMSI] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(null);
+
+  const navigate = useNavigate();  // ✅ navigation hook
+
+  useEffect(() => {
+    const fetchShips = async () => {
+      const res = await getShips();
+      setShips(res.data);
+    };
+    fetchShips();
+  }, []);
+
+  // 🔥 NAVIGATE INSTEAD OF API CALL
+const startNavigation = () => {
+  const shipName = ships[selectedMMSI].vessel_name;
+
+  navigate("/navigation", {
+    state: {
+      ship_id: selectedMMSI,
+      date: selectedDate,
+      ship_name: shipName,   // 🔥 ADD THIS
+    },
+  });
+};
+
+  return (
+    <div className="center">
+      <h1 className="neon-text">🛰️ CONTROL ROOM</h1>
+
+      {/* SHIPS */}
+      <div className="section">
+        <h3>🚢 Ships</h3>
+        <div className="row">
+          {Object.entries(ships).map(([mmsi, info]) => (
+            <button
+              key={mmsi}
+              className={`btn ${selectedMMSI === mmsi ? "active" : ""}`}
+              onClick={() => {
+                setSelectedMMSI(mmsi);
+                setSelectedDate(null);
+              }}
+            >
+              {info.vessel_name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TRACKS */}
+      {selectedMMSI && (
+        <div className="section">
+          <h3>📍 Tracks</h3>
+          <div className="row">
+            {ships[selectedMMSI].dates.map((date, index) => (
+              <button
+                key={date}
+                className={`btn ${selectedDate === date ? "active" : ""}`}
+                onClick={() => setSelectedDate(date)}
+              >
+                Track {index + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* START BUTTON */}
+      {selectedDate && (
+        <button className="start-btn" onClick={startNavigation}>
+          ▶ Start Navigation
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default Admin;
+
+=>Navigation.jsx
+import React, { useEffect, useState } from "react";
+import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
+import { useLocation } from "react-router-dom";
+import { getSimulation } from "../services/api";
+import "leaflet/dist/leaflet.css";
+import "../assets/theme.css";
+
+function Navigation() {
+  const location = useLocation();
+
+  const ship_id = location.state?.ship_id;
+  const date = location.state?.date;
+  const ship_name = location.state?.ship_name;
+
+  const [route, setRoute] = useState([]);
+  const [index, setIndex] = useState(0);
+
+  // 🔥 FETCH REAL DATA
+  useEffect(() => {
+    const fetchRoute = async () => {
+      const res = await getSimulation({
+        attack: "none",
+        ship_id: ship_id,
+        attack_index: 100,
+        date: date,
+      });
+
+      if (res && res.original_route) {
+        console.log("Route:", res.original_route.length);
+        setRoute(res.original_route);
+      }
+    };
+
+    fetchRoute();
+  }, [ship_id, date]);
+
+  // 🔥 LIVE MOVEMENT
+  useEffect(() => {
+    if (route.length === 0) return;
+
+    setIndex(0);
+
+    const interval = setInterval(() => {
+      setIndex((prev) => {
+        if (prev < route.length - 1) return prev + 1;
+        return prev;
+      });
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [route]);
+
+  const current = route[index];
+
+  return (
+    <div>
+
+      {/* 🔥 TOP BAR */}
+      <div className="top-bar">
+        <h2>🚢 {ship_name || "Ship"}</h2>
+        <span>MMSI: {ship_id}</span>
+      </div>
+
+      <div className="nav-container">
+
+        {/* MAP */}
+        <div className="map-section">
+          {route.length > 0 && (
+            <MapContainer center={[route[0][0], route[0][1]]} zoom={14} className="map">
+              <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+              {/* ROUTE */}
+              <Polyline
+                positions={route.slice(0, index + 1).map(p => [p[0], p[1]])}
+                color="blue"
+              />
+
+              {/* SHIP */}
+              {current && (
+                <Marker position={[current[0], current[1]]} />
+              )}
+            </MapContainer>
+          )}
+        </div>
+
+        {/* DASHBOARD */}
+        <div className="dashboard-section">
+
+          <div className="param-grid">
+
+            <div className="card">
+              <p>LATITUDE</p>
+              <h2>{current ? current[0].toFixed(5) : "-"}</h2>
+            </div>
+
+            <div className="card">
+              <p>LONGITUDE</p>
+              <h2>{current ? current[1].toFixed(5) : "-"}</h2>
+            </div>
+
+            <div className="card">
+              <p>SPEED</p>
+              <h2>{current ? current[2].toFixed(2) : "-"} kn</h2>
+            </div>
+
+            <div className="card">
+              <p>HEADING</p>
+              <h2>{current ? current[3].toFixed(0) : "-"}°</h2>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  );
+}
+
+export default Navigation;
+
+=>api.js
+import axios from "axios";
+
+// 🔹 Create axios instance
+const API = axios.create({
+  baseURL: "http://127.0.0.1:5000"
+});
+
+// 🔹 Get ships (MMSI + sessions/dates)
+export const getShips = async () => {
+  try {
+    const res = await API.get("/ships");
+    return res;
+  } catch (error) {
+    console.error("Error fetching ships:", error);
+  }
+};
+
+// 🔹 Start simulation (attack + ML)
+export const simulateAttack = async (data) => {
+  try {
+    const res = await API.post("/simulate", data);
+    return res;
+  } catch (error) {
+    console.error("Error in simulation:", error);
+  }
+};
+export const getSimulation = async (data) => {
+  try {
+    const res = await API.post("/simulate", data);
+    return res.data;
+  } catch (err) {
+    console.error("Simulation error:", err);
+  }
+};
+
+=>Home.jsx
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import "../assets/theme.css";
+
+function Home() {
+  const navigate = useNavigate();
+
+  return (
+    <div className="center">
+      <h1 className="neon-text">🚀 Ship Cyber Monitoring</h1>
+
+      <button className="neon-btn" onClick={() => navigate("/admin")}>
+        🛡️ Admin Panel
+      </button>
+
+      <button className="neon-btn" onClick={() => navigate("/hacker")}>
+        🛑 Hacker Panel
+      </button>
+    </div>
+  );
+}
+
+export default Home;

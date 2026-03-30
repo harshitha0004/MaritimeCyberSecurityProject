@@ -1,0 +1,393 @@
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #0a0f1c, #02040a);
+  color: #cceeff;
+  font-family: 'Orbitron', sans-serif;
+}
+
+/* Center layout */
+.center {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+}
+
+/* Heading */
+.neon-text {
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #7fdfff;
+
+  text-shadow:
+    0 0 5px rgba(0, 240, 255, 0.5),
+    0 0 15px rgba(0, 140, 255, 0.3);
+}
+
+/* Button */
+.neon-btn {
+  background: transparent;
+  border: 1px solid #00c3ff;
+  color: #7fdfff;
+  padding: 12px 28px;
+  font-size: 1rem;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.neon-btn:hover {
+  background: linear-gradient(90deg, #00c3ff, #0066ff);
+  color: #001018;
+
+  box-shadow:
+    0 0 10px rgba(0, 195, 255, 0.6),
+    0 0 25px rgba(0, 102, 255, 0.4);
+}
+.section {
+  width: 80%;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* Buttons */
+.btn {
+  padding: 10px 18px;
+  border: 1px solid #00c3ff;
+  background: transparent;
+  color: #7fdfff;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.btn:hover {
+  background: #00c3ff;
+  color: black;
+}
+
+/* Active */
+.btn.active {
+  background: linear-gradient(90deg, #00c3ff, #0066ff);
+  color: black;
+}
+
+/* Start button */
+.start-btn {
+  margin-top: 30px;
+  padding: 14px 30px;
+  font-size: 1.1rem;
+  background: linear-gradient(90deg, #00c3ff, #0066ff);
+  border: none;
+  color: black;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.nav-container {
+  display: flex;
+  height: 90vh;
+  padding: 20px;
+  gap: 20px;
+}
+
+/* MAP BOX (fixed, not full screen) */
+.map-section {
+  width: 50%;
+  height: 500px;   /* 🔥 fixed height */
+  border: 1px solid #00c3ff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* MAP */
+.map {
+  height: 100%;
+  width: 100%;
+}
+
+/* RIGHT SIDE */
+.dashboard-section {
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* PARAM GRID */
+.param-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+/* CARD */
+.card {
+  background: rgba(0, 20, 40, 0.6);
+  border: 1px solid #00c3ff;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+}
+
+.card h2 {
+  font-size: 1.8rem;
+}
+
+/* TOP HEADER BAR */
+.top-bar {
+  width: 100%;
+  padding: 12px 20px;
+  background: rgba(0, 20, 40, 0.8);
+  border-bottom: 1px solid #00c3ff;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top-bar h2 {
+  color: #7fdfff;
+  margin: 0;
+}
+
+.top-bar span {
+  color: #cceeff;
+  font-size: 0.9rem;
+}
+.alert-panel {
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid red;
+  border-radius: 10px;
+  background: rgba(40,0,0,0.5);
+}
+
+.risk-bar {
+  height: 10px;
+  background: red;
+  width: 80%;
+}
+.dashboard-section {
+  width: 40%;
+  padding: 20px;
+}
+
+.param-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.card {
+  background: rgba(0, 0, 50, 0.6);
+  border: 1px solid #00f0ff;
+  border-radius: 15px;
+  padding: 20px;
+  text-align: center;
+  color: #00f0ff;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+.card p {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.card h2 {
+  font-size: 28px;
+  font-weight: bold;
+}
+.mmsi-text{
+  margin-top: 5px;
+  font-size: 14px;
+  color: #7fdfff;
+
+  text-shadow:
+    0 0 5px rgba(0, 240, 255, 0.5),
+    0 0 15px rgba(0, 140, 255, 0.3);
+}
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 25px;
+  background: black;
+  border-bottom: 1px solid #00f0ff;
+  color: #00f0ff;
+}
+
+/* LEFT */
+.top-left h2 {
+  margin: 0;
+}
+
+.mmsi-text {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* CENTER */
+.top-center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.top-center h1 {
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #7fdfff;
+
+  text-shadow:
+    0 0 5px rgba(0, 240, 255, 0.5),
+    0 0 15px rgba(0, 140, 255, 0.3);
+}
+
+/* RIGHT (future use) */
+.top-right {
+  width: 100px;
+}
+.attack-card {
+  background: rgba(0, 0, 50, 0.6);
+  border: 1px solid #00f0ff;
+  border-radius: 15px;
+  padding: 20px;
+  text-align: center;
+  color: #00f0ff;
+  box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+}
+
+.attack-card:hover {
+  background: rgba(105, 27, 15, 0.9);
+  box-shadow: 0 0 10px rgb(1, 6, 27);
+  transform: scale(1.05);
+}
+.alert-box {
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(255, 0, 0, 0.2);
+  border: 1px solid red;
+  color: red;
+  text-align: center;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.analysis-container {
+  display: flex;
+  height: 100vh;
+}
+
+/* LEFT LOGS */
+.logs-section {
+  width: 30%;
+  padding: 20px;
+  border-right: 1px solid #00f0ff;
+}
+
+.logs-box {
+  height: 100%;
+  overflow-y: auto;
+  background: rgba(0, 0, 50, 0.6);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+/* RIGHT GRAPHS */
+.graphs-section {
+  width: 70%;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.graph-card {
+  background: rgba(0, 0, 50, 0.6);
+  padding: 20px;
+  border-radius: 10px;
+}
+
+/* 🔥 FIXED SUMMARY */
+.summary-box {
+  position: fixed;
+  bottom: 0;
+  left: 30%;
+  width: 70%;
+  background: black;
+  border-top: 1px solid red;
+  padding: 15px;
+  color: red;
+}
+.graphs-section {
+  width: 70%;
+  padding: 20px;
+}
+
+/* 🔥 SCROLLABLE AREA */
+.graphs-scroll {
+  height: 80vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-right: 10px;
+}
+
+/* GRAPH CARDS */
+.graph-card {
+  background: rgba(0, 0, 50, 0.6);
+  padding: 20px;
+  border-radius: 10px;
+}
+/* Scrollbar styling */
+.logs-box::-webkit-scrollbar,
+.graphs-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.logs-box::-webkit-scrollbar-thumb,
+.graphs-scroll::-webkit-scrollbar-thumb {
+  background: #00f0ff;
+  border-radius: 10px;
+}
+.alert-box {
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(255, 0, 0, 0.2);
+  border: 1px solid red;
+  color: red;
+  text-align: center;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.risk-box {
+  margin-top: 20px;
+}
+
+.risk-bar {
+  width: 100%;
+  height: 15px;
+  background: #222;
+  border-radius: 10px;
+}
+
+.risk-fill {
+  height: 100%;
+  background: red;
+  border-radius: 10px;
+  transition: 0.3s;
+}
